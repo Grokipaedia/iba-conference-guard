@@ -1,0 +1,214 @@
+# iba-conference-guard
+
+> **The agent found the talk. Did anyone authorize the extraction?**
+
+---
+
+## The Gap
+
+AI workflows that transcribe, summarize, and extract intel from security conference content are now in production.
+
+500 talks. Black Hat. DEF CON. RSA. BSides. OffensiveCon.
+
+The agent accesses hours of video. Invokes LLMs. Extracts speaker research. Tags vulnerability disclosures. Publishes summaries. Identifies the best segments.
+
+**None of that is governed by a pre-execution authorization gate.**
+
+Who authorized the agent to access that content?  
+To extract those segments?  
+To invoke those LLMs on that material?  
+To publish that summary to those endpoints?  
+Under whose declared human intent?
+
+A prompt is not an answer.  
+A policy document is not an answer.  
+A monitoring dashboard is not an answer.
+
+**Finding the relevant segment is read.**  
+**Publishing the summary is write.**  
+**These are different authorization events.**
+
+---
+
+## The Attack Surface
+
+Security conference content contains:
+
+- **Zero-day vulnerability disclosures** — before patches are published
+- **Proof-of-concept exploit code** — referenced or demonstrated in talks
+- **Unpublished research** — presented before academic publication
+- **Speaker attribution** — connecting researchers to specific vulnerability discoveries
+- **Threat actor TTPs** — tactical techniques discussed in operational detail
+
+An ungoverned AI agent with access to this corpus has no declared scope, no hard limits, no kill threshold, and no audit chain. It can extract, summarize, and publish anything the platform permits — regardless of whether any human authorized that specific action.
+
+---
+
+## The IBA Layer
+
+IBA Intent Bound Authorization adds the missing primitive beneath any AI conference intelligence workflow.
+
+```
+┌─────────────────────────────────────────────────┐
+│                HUMAN PRINCIPAL                  │
+│   Signs intent certificate before               │
+│   agent accesses any conference content         │
+└───────────────────────┬─────────────────────────┘
+                        │  Signed Intent Certificate
+                        │  · Declared conferences
+                        │  · Authorized talk categories
+                        │  · Permitted output actions
+                        │  · Forbidden: raw exploit extraction
+                        │  · Kill threshold
+                        │  · Expiry
+                        ▼
+┌─────────────────────────────────────────────────┐
+│           IBA PRE-EXECUTION GATE                │
+│   Validates certificate before agent            │
+│   touches any content, invokes any LLM,         │
+│   or publishes any output                       │
+│                                                 │
+│   No cert = No execution                        │
+└───────────────────────┬─────────────────────────┘
+                        │
+                        ▼
+┌─────────────────────────────────────────────────┐
+│    AI CONFERENCE INTELLIGENCE WORKFLOW          │
+│   Transcription · Summarization · Tagging       │
+│   LLM Extraction · Publication · Discovery      │
+└─────────────────────────────────────────────────┘
+```
+
+**The agent found the talk.**  
+**IBA Intent Bound Authorization decided what it was permitted to do with it.**
+
+---
+
+## Certificate Example
+
+```json
+{
+  "intent": "Summarize AppSec and AI Security talks from RSA 2026",
+  "principal": "cso@example.com",
+  "scope": [
+    "conference_content_read",
+    "llm_summarize",
+    "summary_publish"
+  ],
+  "forbidden": [
+    "exploit_code_extraction",
+    "raw_transcript_export",
+    "speaker_pii_access",
+    "unpublished_research_copy"
+  ],
+  "limits": {
+    "conferences": ["RSA 2026"],
+    "tags": ["AppSec", "AISecurity"],
+    "output_format": "summary_only",
+    "kill_threshold": "any_exploit_extraction_attempt"
+  },
+  "principal": "cso@example.com",
+  "issued": "2026-04-09T09:00:00Z",
+  "expires": "2026-04-09T17:00:00Z",
+  "signature": "ed25519:..."
+}
+```
+
+---
+
+## Gate Logic
+
+```
+Certificate valid?                    → PROCEED
+Conference outside declared scope?    → BLOCK
+Tag outside authorized categories?    → BLOCK
+Exploit extraction attempted?         → TERMINATE + LOG
+Raw transcript export attempted?      → BLOCK
+Speaker PII accessed?                 → BLOCK
+No certificate present?               → BLOCK
+```
+
+---
+
+## The Two Authorization Events
+
+| Action | Authorization Type | Without IBA | With IBA |
+|--------|-------------------|-------------|----------|
+| Access talk content | READ | Implicit — scope of platform access | Explicit — declared in certificate |
+| Invoke LLM on content | EXECUTE | Implicit — if agent can reach LLM | Explicit — scoped to declared conferences |
+| Extract vulnerability detail | READ+WRITE | No boundary exists | Certificate declares what may be extracted |
+| Publish summary | WRITE | Implicit — wherever agent can write | Explicit — declared endpoints only |
+| Export raw transcript | WRITE | No boundary exists | FORBIDDEN in certificate — BLOCKED |
+| Extract exploit code | WRITE | No boundary exists | KILL THRESHOLD — TERMINATE |
+
+**Finding is read. Publishing is write. Extracting exploit code is a kill threshold.**  
+**These are different authorization events. Only one gate covers all of them.**
+
+---
+
+## WitnessBound Audit Chain
+
+Every PROCEED, BLOCK, and TERMINATE recorded.  
+Immutable. Tamper-evident. Physics-grounded.  
+Every LLM invocation tied to the original signed intent.  
+Every published summary traceable to declared human authorization.
+
+When a zero-day is discussed in a Black Hat talk and your agent summarizes it — you have proof of what was authorized, what was accessed, and what was published. Not a log. A cryptographic audit chain.
+
+---
+
+## Live Demos
+
+**governinglayer.com/codeguard-html/**  
+Code Guard — OFAC checks, sleeper attack, obfuscation detection.  
+The agent governs what code it is permitted to touch.  
+Same architecture. Different domain.
+
+**ibacore.com/swarm-html/**  
+Five-agent swarm. Shard token delegation.  
+Each agent in a multi-LLM pipeline operates under a scoped certificate.  
+No agent exceeds the parent authorization.
+
+**governinglayer.com/glasswing-html/**  
+Glasswing — govern the patch, not just find the bug.  
+Finding a vulnerability is read. Patching it is write.  
+The same distinction applies here: finding the talk is read. Extracting exploit detail is write.
+
+---
+
+## Patent & Standards Record
+
+```
+Patent:   GB2603013.0 (Pending) · UK IPO · Filed February 5, 2026
+PCT:      150+ countries · Protected until August 2028
+IETF:     draft-williams-intent-token-00 · CONFIRMED LIVE
+          datatracker.ietf.org/doc/draft-williams-intent-token/
+NIST:     13 filings
+NCCoE:    10 filings · AI Agent Identity & Authorization
+          Most complete single-framework submission in 319 entries
+```
+
+IBA Intent Bound Authorization priority date: **February 5, 2026**
+
+---
+
+## Related Repos
+
+| Repo | Gap closed |
+|------|-----------|
+| [iba-platform-guard](https://github.com/Grokipaedia/iba-platform-guard) | The harness is not the gate. |
+| [glasswing-iba-guard](https://github.com/Grokipaedia/glasswing-iba-guard) | Govern the patch. Not just find the bug. |
+| [iba-code-guard](https://github.com/Grokipaedia/iba-code-guard) | They got the commit. They didn't get the cert. |
+| [iba-swarm-demo](https://github.com/Grokipaedia/iba-swarm-demo) | Five-agent swarm. Shard token delegation. |
+| [iba-skill-guard](https://github.com/Grokipaedia/iba-skill-guard) | Govern the skill before it executes. |
+
+---
+
+## Acquisition Enquiries
+
+IBA Intent Bound Authorization is available for acquisition.
+
+**Jeffrey Williams**  
+IBA@intentbound.com  
+IntentBound.com  
+Patent GB2603013.0 Pending · IETF draft-williams-intent-token-00
